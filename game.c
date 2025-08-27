@@ -1,64 +1,56 @@
 #include "raylib.h"
+
+#include "consts.h"
+#include "structs.h"
+
 #include <stdio.h>
+#include <string.h>
 
-#define SCREEN_WIDTH 800
-#define SCREEN_HEIGHT 600
-#define GRID_SIZE 10
-#define BORDER_SIZE 1
-#define GRID_WIDTH 80
-#define GRID_HEIGHT 60
-
-static void InitGame(void);
-static void UpdateGame(void);
-static void DrawGame(void);
-static void UnloadGame(void);
-static void UpdateDrawFrame(void);
-
-typedef struct
-{
-    bool isAlive;
-} Cell;
-
-typedef struct GameModel
-{
-    Cell grid[GRID_WIDTH][GRID_HEIGHT];
-} GameModel;
+static void initGame(void);
+static void updateGame(void);
+static void drawGame(void);
+static void unloadGame(void);
+static void updateDrawFrame(void);
+static void updateLastUpdateTime(void);
+static bool shouldUpdate(void);
 
 static GameModel gameModel;
+static float previouslyUpdatedFrameTime;
+static float lastUpdateTime; 
 
 int main(void)
 {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Conway's Game of Life");
-    InitGame();
+    initGame();
 #if defined(PLATFORM_WEB)
-    emscripten_set_main_loop(UpdateDrawFrame, 60, 1);
+    emscripten_set_main_loop(updateDrawFrame, 60, 1);
 #else
     SetTargetFPS(60);
     while (!WindowShouldClose())
     {
-        UpdateDrawFrame();
+        updateDrawFrame();
     }
 #endif
 
-    // UnloadGame();
+    // unloadGame();
     // CloseWindow();
     return 0;
 }
 
-static void InitGame(void)
+static void initGame(void)
 {
+    updateLastUpdateTime();
     for (int i = 0; i < GRID_WIDTH; i++)
     {
         for (int j = 0; j < GRID_HEIGHT; j++)
         {
-            gameModel.grid[i][j] = (Cell) { false };
+            bool isAlive = GetRandomValue(0, 1) == 1;
+            gameModel.grid[i][j] = (Cell) { isAlive };
         }
     }
-
-    gameModel.grid[20][20] = (Cell) { true };
 }
 
-static void DrawGame(void)
+static void drawGame(void)
 {
     BeginDrawing();
     ClearBackground(RAYWHITE);
@@ -77,11 +69,80 @@ static void DrawGame(void)
     EndDrawing();
 }
 
-static void UpdateGame(void)
-{}
-
-static void UpdateDrawFrame(void)
+static int countAdjacents(int row, int column)
 {
-    UpdateGame();
-    DrawGame();
+    
+    Coordinate coordinates[] = { {row - 1, column - 1}, {row, column - 1}, {row + 1, column - 1},
+                                 {row - 1, column},                        {row + 1, column},
+                                 {row - 1, column + 1}, {row, column + 1}, {row  + 1, column + 1}};
+
+    int adjacents = 0;
+
+    for (int i = 0; i < 8; i++)
+    {
+        Coordinate current = coordinates[i];
+        if (current.row > 0 && current.row < GRID_WIDTH && current.column > 0 && current.column < GRID_HEIGHT) 
+        {
+            adjacents += gameModel.grid[current.row][current.column].isAlive ? 1 : 0;
+        }
+    }
+    return adjacents;
+}
+
+static void updateGame(void)
+{
+    if (!shouldUpdate())
+    {
+        return;
+    }
+    updateLastUpdateTime();
+    
+    Cell newGrid[GRID_WIDTH][GRID_HEIGHT];
+    for (int i = 0; i < GRID_WIDTH; i++)
+    {
+        for (int j = 0; j < GRID_HEIGHT; j++)
+        {
+            Cell current = gameModel.grid[i][j];
+            int numAdjacents = countAdjacents(i, j);
+            if (current.isAlive)
+            {
+                if (numAdjacents < 2 || numAdjacents > 3)
+                {
+                    newGrid[i][j] = (Cell) { false };
+                } 
+                else 
+                {
+                    newGrid[i][j] = (Cell) { true };
+                }
+            }
+            else 
+            {
+                if (numAdjacents == 3)
+                {
+                    newGrid[i][j] = (Cell) { true };
+                }
+                else 
+                {
+                    newGrid[i][j] = (Cell) { false };
+                }
+            }
+        }
+    }
+    memcpy(gameModel.grid, newGrid, sizeof(newGrid));
+}
+
+static void updateDrawFrame(void)
+{
+    updateGame();
+    drawGame();
+}
+
+static void updateLastUpdateTime(void)
+{
+    lastUpdateTime = GetTime();
+}
+
+static bool shouldUpdate(void)
+{
+    return GetTime() - lastUpdateTime >= TIMER_LIFE_TIME;
 }
