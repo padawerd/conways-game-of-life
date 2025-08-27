@@ -9,14 +9,13 @@
 static void initGame(void);
 static void updateGame(void);
 static void drawGame(void);
-static void unloadGame(void);
 static void updateDrawFrame(void);
 static void updateLastUpdateTime(void);
 static bool shouldUpdate(void);
 
 static GameModel gameModel;
 static float previouslyUpdatedFrameTime;
-static float lastUpdateTime; 
+static float lastUpdateTime;
 
 int main(void)
 {
@@ -32,13 +31,14 @@ int main(void)
     }
 #endif
 
-    // unloadGame();
-    // CloseWindow();
+    CloseWindow();
     return 0;
 }
 
 static void initGame(void)
 {
+    printf("GRID_WIDTH: %d\n", GRID_WIDTH);
+    printf("GRID_HEIGHT: %d\n\n", GRID_HEIGHT);
     updateLastUpdateTime();
     for (int i = 0; i < GRID_WIDTH; i++)
     {
@@ -63,7 +63,9 @@ static void drawGame(void)
             {
                 color = GREEN;
             }
-            DrawRectangle((i * GRID_SIZE) + BORDER_SIZE, (j * GRID_SIZE) + BORDER_SIZE, GRID_SIZE - (2 * BORDER_SIZE), GRID_SIZE - (2 * BORDER_SIZE), color);
+            int xOffset = (SCREEN_WIDTH - (GRID_WIDTH * GRID_SIZE)) / 2;
+            int yOffset = (SCREEN_HEIGHT - (GRID_HEIGHT * GRID_SIZE)) / 2;
+            DrawRectangle(xOffset + (i * GRID_SIZE) + BORDER_SIZE, yOffset + (j * GRID_SIZE) + BORDER_SIZE, GRID_SIZE - (BORDER_SIZE), GRID_SIZE - (BORDER_SIZE), color);
         }
     }
     EndDrawing();
